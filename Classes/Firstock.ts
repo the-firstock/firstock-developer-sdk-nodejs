@@ -39,6 +39,11 @@ interface ConfigData {
   };
 }
 
+interface CombinedHoldingsParams {
+  userId: string;
+  [key: string]: any;
+}
+
 interface PlaceOrderParams {
   userId: string;
   exchange: string;
@@ -2874,8 +2879,50 @@ basketOrder(
     }
   });
 }
+/**
+ * Retrieves the combined holdings for the authenticated user across exchanges/segments.
+ *
+ * This method reads the stored session token (jKey) for the given userId from the local
+ * config file, then sends a request to Firstock's combinedHoldings endpoint.
+ *
+ * @param {Object} params - Request parameters.
+ * @param {string} params.userId - Firstock user ID (e.g., AB1234).
+ *
+ * @param {function} callBack - Callback with `(error, result)`:
+ * - `error`: Error object if the request fails or the user is not logged in.
+ * - `result`: Parsed response containing combined holdings data if successful.
+ */
+combinedHoldings(
+  { userId }: CombinedHoldingsParams,
+  callBack: (error: Error | null, result: Response | null) => void
+): void {
+  readData((err: string | Error | null, jsonData: ConfigData | null) => {
+    if (err) {
+      callBack(err instanceof Error ? err : new Error(err as string), null);
+      return;
+    }
+    if (!jsonData || !jsonData[userId]) {
+      callBack(new Error("User not logged in"), null);
+      return;
+    }
 
+    const jKey = jsonData[userId].jKey;
+
+    axiosInterceptor
+      .post<Response>(`combinedHoldings`, {
+        userId,
+        jKey,
+      })
+      .then((response: { data: Response }) => {
+        callBack(null, response.data);
+      })
+      .catch((error: AxiosError) => {
+        callBack(handleError(error), null);
+      });
+  });
 }
+}
+
 
 
 

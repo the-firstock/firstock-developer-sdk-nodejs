@@ -354,6 +354,11 @@ interface BasketOrderParams {
   legs: BasketOrderLeg[];
   [key: string]: any;
 }
+
+interface CombinedHoldingsParams {
+  userId: string;
+  [key: string]: any;
+}
   
   
   abstract class AFirstock {
@@ -581,6 +586,11 @@ interface BasketOrderParams {
       params: BasketOrderParams,
       callBack: (error: Error | string | null, result: Response | null) => void
     ): void;
+
+    abstract combinedHoldings(
+    params: CombinedHoldingsParams,
+    callBack: (error: Error | null, result: Response | null) => void
+  ): void;
 
 }
   
