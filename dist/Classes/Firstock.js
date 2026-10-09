@@ -32,6 +32,26 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __rest = (this && this.__rest) || function (s, e) {
+    var t = {};
+    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
+        t[p] = s[p];
+    if (s != null && typeof Object.getOwnPropertySymbols === "function")
+        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
+                t[p[i]] = s[p[i]];
+        }
+    return t;
+};
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -39,9 +59,23 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Firstock = void 0;
 const axios_1 = __importDefault(require("axios"));
 const sha256 = __importStar(require("sha256"));
+const ws_1 = __importDefault(require("ws"));
 const AFirstock_1 = __importDefault(require("./AFirstock"));
 const commonFunction_1 = require("../shared/commonFunction");
 const constant_1 = require("../shared/constant");
+const websocket_functions_1 = require("../websockets/websocket_functions");
+// interface Config {
+//   scheme?: string;
+//   host?: string;
+//   path?: string;
+//   source?: string;
+//   accept_encoding?: string;
+//   accept_language?: string;
+//   origin?: string;
+//   max_websocket_connection_retries?: number;
+//   time_interval?: number;
+//   [key: string]: any;
+// }
 const axiosInterceptor = axios_1.default.create({
     baseURL: constant_1.API_LINK,
 });
@@ -94,7 +128,8 @@ class Firstock extends AFirstock_1.default {
             };
             (0, commonFunction_1.readData)((err, jsonData) => {
                 if (err) {
-                    if (err instanceof Error && err.message === "Unexpected end of JSON input") {
+                    if (err instanceof Error &&
+                        err.message === "Unexpected end of JSON input") {
                         let obj = {};
                         obj[data.data.actid] = {
                             jKey: data.data.susertoken,
@@ -149,7 +184,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -207,7 +244,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -279,11 +318,14 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
                 (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data || {} }, (err, jKey) => {
+                    // Handle null with default empty object
                     if (err) {
                         callBack(err, null);
                     }
@@ -352,7 +394,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -417,7 +461,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -426,8 +472,7 @@ class Firstock extends AFirstock_1.default {
                         callBack(err, null);
                     }
                     else if (jKey) {
-                        axiosInterceptor
-                            .post(`placeOrder`, {
+                        const payload = {
                             userId,
                             jKey,
                             exchange: params.exchange,
@@ -440,10 +485,236 @@ class Firstock extends AFirstock_1.default {
                             retention: params.retention,
                             remarks: params.remarks,
                             triggerPrice: params.triggerPrice,
-                        })
+                        };
+                        if (params.mkt_protection !== undefined) {
+                            payload.mkt_protection = params.mkt_protection;
+                        }
+                        axiosInterceptor
+                            .post(`placeOrder`, payload)
                             .then((response) => {
                             const { data } = response;
                             callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    /**
+     * Places a new OCO (One-Cancels-the-Other) order on the Firstock trading platform.
+     *
+     * This method sends a POST request to the `/placeOcoOrder` endpoint using the
+     * provided parameters for both order legs.
+     *
+     * @param {Object} params - OCO order parameters.
+     * @param {string} params.userId - Firstock user ID (same as used during login).
+     * @param {string} params.exchange - Exchange to place the order on (e.g., "NSE", "BSE").
+     * @param {string} params.tradingSymbol - Instrument symbol (e.g., "VIKASECO-EQ").
+     * @param {string} params.validity - Order validity type (e.g., "GTT").
+     *
+     * @param {Object} params.OrderParamsLeg1 - Parameters for the first OCO order leg.
+     * @param {string} params.OrderParamsLeg1.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.OrderParamsLeg1.priceType - Order type (e.g., "MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.OrderParamsLeg1.product - Product type (e.g., "C", "I", "M").
+     * @param {string} params.OrderParamsLeg1.triggerPrice - Trigger price for the first order leg.
+     * @param {string} params.OrderParamsLeg1.quantity - Quantity of shares or lots to trade.
+     * @param {string} params.OrderParamsLeg1.price - Order price for the first order leg.
+     *
+     * @param {Object} params.OrderParamsLeg2 - Parameters for the second OCO order leg.
+     * @param {string} params.OrderParamsLeg2.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.OrderParamsLeg2.priceType - Order type (e.g., "MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.OrderParamsLeg2.product - Product type (e.g., "C", "I", "M").
+     * @param {string} params.OrderParamsLeg2.triggerPrice - Trigger price for the second order leg.
+     * @param {string} params.OrderParamsLeg2.quantity - Quantity of shares or lots to trade.
+     * @param {string} params.OrderParamsLeg2.targetPrice - Target price for the second order leg.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {OrderResponse|null} callBack.result - Response data containing the order details.
+     *
+     * Notes:
+     * - Requires a valid session token (jKey), obtained during login.
+     * - The two order legs are submitted as part of a single OCO order request.
+     * - On success, the response contains order details as defined by the API.
+     * - Handles errors such as missing fields, invalid order parameters, or expired sessions.
+     */
+    placeOcoOrder(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        const payload = {
+                            userId,
+                            jKey,
+                            exchange: params.exchange,
+                            tradingSymbol: params.tradingSymbol,
+                            validity: params.validity,
+                            OrderParamsLeg1: params.OrderParamsLeg1,
+                            OrderParamsLeg2: params.OrderParamsLeg2,
+                        };
+                        axiosInterceptor
+                            .post(`placeOcoOrder`, payload)
+                            .then((response) => {
+                            const { data } = response;
+                            callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    /**
+     * Modifies an existing OCO (One-Cancels-the-Other) order on the Firstock trading platform.
+     *
+     * This method sends a POST request to the `/modifyOcoOrder` endpoint using the
+     * provided OCO ID and parameters for both order legs.
+     *
+     * @param {Object} params - OCO order modification parameters.
+     * @param {string} params.userId - Firstock user ID (same as used during login).
+     * @param {string} params.OCOid - Existing OCO order ID to modify.
+     * @param {string} params.exchange - Exchange (e.g., "NSE", "BSE").
+     * @param {string} params.tradingSymbol - Instrument symbol (e.g., "VIKASECO-EQ").
+     *
+     * @param {Object} params.OrderParamsLeg1 - Parameters for the first OCO order leg.
+     * @param {string} params.OrderParamsLeg1.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.OrderParamsLeg1.priceType - Order type (e.g., "MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.OrderParamsLeg1.product - Product type (e.g., "C", "I", "M").
+     * @param {string} params.OrderParamsLeg1.triggerPrice - Trigger price for the first leg.
+     * @param {string} params.OrderParamsLeg1.quantity - Quantity of shares or lots to trade.
+     * @param {string} params.OrderParamsLeg1.price - Order price for the first leg.
+     *
+     * @param {Object} params.OrderParamsLeg2 - Parameters for the second OCO order leg.
+     * @param {string} params.OrderParamsLeg2.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.OrderParamsLeg2.priceType - Order type (e.g., "MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.OrderParamsLeg2.product - Product type (e.g., "C", "I", "M").
+     * @param {string} params.OrderParamsLeg2.triggerPrice - Trigger price for the second leg.
+     * @param {string} params.OrderParamsLeg2.quantity - Quantity of shares or lots to trade.
+     * @param {string} params.OrderParamsLeg2.targetPrice - Target price for the second leg.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing the order details.
+     *
+     * Notes:
+     * - Requires a valid session token (jKey), obtained during login.
+     * - OCOid identifies the existing OCO order to modify.
+     * - Both order legs are submitted in a single modification request.
+     * - Handles errors such as invalid order parameters or expired sessions.
+     */
+    modifyOcoOrder(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        const payload = {
+                            userId,
+                            jKey,
+                            OCOid: params.OCOid,
+                            exchange: params.exchange,
+                            tradingSymbol: params.tradingSymbol,
+                            OrderParamsLeg1: params.OrderParamsLeg1,
+                            OrderParamsLeg2: params.OrderParamsLeg2,
+                        };
+                        axiosInterceptor
+                            .post("modifyOcoOrder", payload)
+                            .then((response) => {
+                            callBack(null, response.data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    /**
+     * Modifies an existing OCO (One-Cancels-the-Other) order on the Firstock trading platform.
+     *
+     * This method sends a POST request to the `/cancelOcoOrder` endpoint using the
+     * provided OCO ID and parameters for both order legs.
+     *
+     * @param {Object} params - OCO order modification parameters.
+     * @param {string} params.userId - Firstock user ID (same as used during login).
+     * @param {string} params.OCOid - Existing OCO order ID to cancel.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing the order details.
+     *
+     * Notes:
+     * - Requires a valid session token (jKey), obtained during login.
+     * - OCOid identifies the existing OCO order to cancel.
+     * - Handles errors such as invalid order parameters or expired sessions.
+     */
+    cancelOcoOrder(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        const payload = {
+                            userId,
+                            jKey,
+                            OCOid: params.OCOid,
+                        };
+                        axiosInterceptor
+                            .post("cancelOcoOrder", payload)
+                            .then((response) => {
+                            callBack(null, response.data);
                         })
                             .catch((error) => {
                             callBack((0, commonFunction_1.handleError)(error), null);
@@ -491,7 +762,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -558,7 +831,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -616,7 +891,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -681,7 +958,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -690,18 +969,23 @@ class Firstock extends AFirstock_1.default {
                         callBack(err, null);
                     }
                     else if (jKey) {
-                        axiosInterceptor
-                            .post(`modifyOrder`, {
+                        const payload = {
                             userId,
                             jKey,
+                            orderNumber: params.orderNumber,
                             quantity: params.quantity,
                             price: params.price,
+                            product: params.product,
                             triggerPrice: params.triggerPrice,
-                            orderNumber: params.orderNumber,
-                            exchange: params.exchange,
                             tradingSymbol: params.tradingSymbol,
                             priceType: params.priceType,
-                        })
+                            retention: params.retention,
+                        };
+                        if (params.mkt_protection !== undefined) {
+                            payload.mkt_protection = params.mkt_protection;
+                        }
+                        axiosInterceptor
+                            .post(`modifyOrder`, payload)
                             .then((response) => {
                             const { data } = response;
                             callBack(null, data);
@@ -750,7 +1034,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -809,7 +1095,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -865,7 +1153,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -924,7 +1214,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -997,7 +1289,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1075,7 +1369,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1161,7 +1457,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1229,7 +1527,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1290,7 +1590,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1361,7 +1663,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1426,7 +1730,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1491,7 +1797,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1560,7 +1868,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1620,7 +1930,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1671,7 +1983,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1732,7 +2046,9 @@ class Firstock extends AFirstock_1.default {
         const currentUserId = params.userId;
         (0, commonFunction_1.readData)((err, data) => {
             if (err) {
-                callBack((0, commonFunction_1.errorMessageMapping)({ message: err instanceof Error ? err.message : err }), null);
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
             }
             else if (data) {
                 const userId = currentUserId;
@@ -1800,7 +2116,7 @@ class Firstock extends AFirstock_1.default {
                         axiosInterceptor
                             .post("holdingsDetails", {
                             userId,
-                            jKey
+                            jKey,
                         })
                             .then((response) => {
                             const { data } = response;
@@ -1819,6 +2135,710 @@ class Firstock extends AFirstock_1.default {
             else {
                 callBack(new Error("No config data found"), null);
             }
+        });
+    }
+    // WebSocket methods
+    /**
+     * Initializes a WebSocket connection to Firstock for real-time market data streaming.
+     *
+     * @param {string} userId - The user ID for authentication.
+     * @param {FirstockWebSocket} model - WebSocket model containing tokens and subscriptions.
+     * @param {Config} [config] - Optional configuration for WebSocket connection.
+     * @returns {Promise<[WebSocket | null, { error: { message: string } } | null]>}
+     *          A promise that resolves to a tuple containing the WebSocket instance (or null on error)
+     *          and an error object (or null on success).
+     */
+    initializeWebsockets(userId, model, config) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const finalConfig = Object.assign({ scheme: "wss", host: "socket.firstock.in/V2", path: "/ws", source: "developer-api", accept_encoding: "gzip, deflate, br", accept_language: "en-US,en;q=0.9", origin: "https://firstock.in", max_websocket_connection_retries: 3, time_interval: 5 }, config);
+            const [baseUrl, headers, err] = (0, websocket_functions_1.getUrlAndHeaderData)(userId, finalConfig);
+            if (err) {
+                return [null, { error: { message: err.message } }];
+            }
+            try {
+                const ws = new ws_1.default(baseUrl, { headers });
+                yield new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => {
+                        reject(new Error("Connection timeout"));
+                    }, 10000);
+                    ws.once("open", () => {
+                        clearTimeout(timeout);
+                        resolve();
+                    });
+                    ws.once("error", (error) => {
+                        clearTimeout(timeout);
+                        reject(error);
+                    });
+                });
+                yield websocket_functions_1.connections.addConnection(ws);
+                const msg = yield new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => {
+                        reject(new Error("Authentication timeout"));
+                    }, 5000);
+                    ws.once("message", (data) => {
+                        clearTimeout(timeout);
+                        resolve(data.toString());
+                    });
+                    ws.once("error", (error) => {
+                        clearTimeout(timeout);
+                        reject(error);
+                    });
+                });
+                if (msg.includes("Authentication successful")) {
+                    yield new Promise((resolve) => setTimeout(resolve, 500));
+                    const modelDict = model.toDict();
+                    (0, websocket_functions_1.readMessage)(userId, ws, modelDict, finalConfig);
+                    yield new Promise((resolve) => setTimeout(resolve, 500));
+                    if (model.tokens && model.tokens.length > 0) {
+                        const subscribeErr = yield (0, websocket_functions_1.subscribe)(ws, model.tokens);
+                        if (subscribeErr) {
+                        }
+                    }
+                    if (model.option_greeks_tokens &&
+                        model.option_greeks_tokens.length > 0) {
+                        const subscribeErr = yield (0, websocket_functions_1.subscribeOptionGreeks)(ws, model.option_greeks_tokens);
+                        if (subscribeErr) {
+                        }
+                    }
+                    return [ws, null];
+                }
+                else if (msg.includes("Maximum sessions limit")) {
+                    yield websocket_functions_1.connections.deleteConnection(ws);
+                    return [null, { error: { message: msg } }];
+                }
+                else {
+                    yield websocket_functions_1.connections.deleteConnection(ws);
+                    return [
+                        null,
+                        { error: { message: `Unexpected authentication response: ${msg}` } },
+                    ];
+                }
+            }
+            catch (e) {
+                return [null, { error: { message: e.message } }];
+            }
+        });
+    }
+    /**
+     * Closes an active WebSocket connection.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance to close.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object if closure fails, or null on success.
+     */
+    closeWebsocket(ws) {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (ws === null) {
+                return {
+                    error: {
+                        message: "Connection does not exist",
+                    },
+                };
+            }
+            if (yield websocket_functions_1.connections.checkIfConnectionExists(ws)) {
+                try {
+                    ws.close();
+                    yield websocket_functions_1.connections.deleteConnection(ws);
+                    return null;
+                }
+                catch (e) {
+                    const errorMsg = e.message.toLowerCase();
+                    if (!errorMsg.includes("closed")) {
+                        return {
+                            error: {
+                                message: e.message,
+                            },
+                        };
+                    }
+                    else {
+                        yield websocket_functions_1.connections.deleteConnection(ws);
+                        return null;
+                    }
+                }
+            }
+            else {
+                return {
+                    error: {
+                        message: "Connection does not exist",
+                    },
+                };
+            }
+        });
+    }
+    /**
+     * Subscribes to market data for specified tokens.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance.
+     * @param {string[]} tokens - Array of token strings to subscribe to.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object on failure, or null on success.
+     */
+    subscribe(ws, tokens) {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (ws === null) {
+                return {
+                    error: {
+                        message: "Connection does not exist",
+                    },
+                };
+            }
+            return (0, websocket_functions_1.subscribe)(ws, tokens);
+        });
+    }
+    /**
+     * Unsubscribes from market data for specified tokens.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance.
+     * @param {string[]} tokens - Array of token strings to unsubscribe from.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object on failure, or null on success.
+     */
+    unsubscribe(ws, tokens) {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (ws === null) {
+                return {
+                    error: {
+                        message: "Connection does not exist",
+                    },
+                };
+            }
+            return (0, websocket_functions_1.unsubscribe)(ws, tokens);
+        });
+    }
+    /**
+     * Subscribes to option Greeks data for specified tokens.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance.
+     * @param {string[]} tokens - Array of option token strings to subscribe to.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object on failure, or null on success.
+     */
+    subscribeOptionGreeks(ws, tokens) {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (ws === null) {
+                return {
+                    error: {
+                        message: "Connection does not exist",
+                    },
+                };
+            }
+            return (0, websocket_functions_1.subscribeOptionGreeks)(ws, tokens);
+        });
+    }
+    /**
+     * Unsubscribes from option Greeks data for specified tokens.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance.
+     * @param {string[]} tokens - Array of option token strings to unsubscribe from.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object on failure, or null on success.
+     */
+    unsubscribeOptionGreeks(ws, tokens) {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (ws === null) {
+                return {
+                    error: {
+                        message: "Connection does not exist",
+                    },
+                };
+            }
+            return (0, websocket_functions_1.unsubscribeOptionGreeks)(ws, tokens);
+        });
+    }
+    /**
+     * Retrieves fundamental data for a security including company profile, financial ratios, and performance metrics.
+     *
+     * This method fetches comprehensive fundamental analysis data such as market cap, ROE, P/E ratios,
+     * profit growth, debt ratios, and historical EPS/book value data for the specified security.
+     *
+     * @param {Object} params - Fundamental data request parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {string} params.exchange - Exchange code (e.g., "NSE", "BSE").
+     * @param {string} params.tradingSymbol - Trading symbol of the security (e.g., "RELIANCE-EQ").
+     *
+     * @param {function} callBack - Callback with `(error, result)`:
+     * - `error`: Error object if request fails.
+     * - `result`: Object containing fundamental data including:
+     *   - mcap: Market capitalization
+     *   - company_profile: Company details and business description
+     *   - isin_code: ISIN identifier
+     *   - roe: Return on Equity
+     *   - index_mapped: List of indices the stock is part of
+     *   - calculations: Financial metrics including EPS, OPM, P/E, P/B ratios, growth rates, etc.
+     */
+    getFundamentals(_a, callBack) {
+        var { userId, exchange, tradingSymbol } = _a, otherParams = __rest(_a, ["userId", "exchange", "tradingSymbol"]);
+        (0, commonFunction_1.readData)((err, jsonData) => {
+            var _a;
+            if (err) {
+                callBack(err instanceof Error ? err : new Error(err), null);
+                return;
+            }
+            const jKey = ((_a = jsonData === null || jsonData === void 0 ? void 0 : jsonData[userId]) === null || _a === void 0 ? void 0 : _a.jKey) || this.token;
+            if (!jKey) {
+                callBack(new Error("Authentication token not found. Please login first."), null);
+                return;
+            }
+            axiosInterceptor
+                .post("getFundamentals", Object.assign({ userId,
+                jKey,
+                exchange,
+                tradingSymbol }, otherParams))
+                .then((response) => {
+                callBack(null, response.data);
+            })
+                .catch((error) => {
+                callBack((0, commonFunction_1.handleError)(error), null);
+            });
+        });
+    }
+    /**
+     * Places an After Market Order (AMO) on the Firstock trading platform.
+     *
+     * @param {Object} params - Required order parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {string} params.exchange - Exchange (e.g., "NSE", "BSE", "NFO").
+     * @param {string} params.retention - Order validity ("DAY", "IOC").
+     * @param {string} params.product - Product type ("C", "I", "M").
+     * @param {string} params.priceType - Order type ("MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.tradingSymbol - Instrument symbol (e.g., "IDEA-EQ").
+     * @param {string} params.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.price - Order price (0 for market orders).
+     * @param {string} params.triggerPrice - Trigger price for stop-loss orders (0 for others).
+     * @param {string} params.quantity - Quantity of shares or lots.
+     * @param {string} params.remarks - Optional order remark.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing order details.
+     */
+    placeAMO(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        const payload = {
+                            userId,
+                            jKey,
+                            exchange: params.exchange,
+                            tradingSymbol: params.tradingSymbol,
+                            quantity: params.quantity,
+                            price: params.price,
+                            product: params.product,
+                            transactionType: params.transactionType,
+                            priceType: params.priceType,
+                            retention: params.retention,
+                            remarks: params.remarks,
+                            triggerPrice: params.triggerPrice,
+                        };
+                        if (params.mkt_protection !== undefined) {
+                            payload.mkt_protection = params.mkt_protection;
+                        }
+                        axiosInterceptor
+                            .post(`placeAMO`, payload)
+                            .then((response) => {
+                            const { data } = response;
+                            callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    /**
+     * Modifies an existing After Market Order (AMO) on the Firstock trading platform.
+     *
+     * @param {Object} params - Required order parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {string} params.orderNumber - The order number to modify.
+     * @param {string} params.exchange - Exchange (e.g., "NSE", "BSE", "NFO").
+     * @param {string} params.tradingSymbol - Instrument symbol (e.g., "IDEA-EQ").
+     * @param {string} params.quantity - Updated quantity.
+     * @param {string} params.price - Updated price.
+     * @param {string} params.priceType - Order type ("MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.product - Product type ("C", "I", "M").
+     * @param {string} params.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.retention - Order validity ("DAY", "IOC").
+     * @param {string} params.triggerPrice - Updated trigger price.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing modified order details.
+     */
+    modifyAMO(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        const payload = {
+                            userId,
+                            jKey,
+                            orderNumber: params.orderNumber,
+                            quantity: params.quantity,
+                            price: params.price,
+                            priceType: params.priceType,
+                            product: params.product,
+                            triggerPrice: params.triggerPrice,
+                        };
+                        if (params.mkt_protection !== undefined) {
+                            payload.mkt_protection = params.mkt_protection;
+                        }
+                        axiosInterceptor
+                            .post(`modifyAMO`, payload)
+                            .then((response) => {
+                            const { data } = response;
+                            callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    /**
+     * Fetches option chain data with Greeks for a given symbol and expiry.
+     *
+     * @param {Object} params - Required parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {string} params.exchange - Exchange (e.g., "NFO").
+     * @param {string} params.symbol - Underlying symbol (e.g., "NIFTY", "BANKNIFTY").
+     * @param {string} params.expiry - Expiry date in format "17MAR26".
+     * @param {string} params.count - Number of strikes above and below ATM (e.g., "10").
+     * @param {string} params.strikePrice - ATM strike price (e.g., "25500").
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing option chain with Greeks.
+     */
+    optionChainGreeks(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        axiosInterceptor
+                            .post(`optionChainGreeks`, {
+                            userId,
+                            jKey,
+                            exchange: params.exchange,
+                            symbol: params.symbol,
+                            expiry: params.expiry,
+                            count: params.count,
+                            strikePrice: params.strikePrice,
+                        })
+                            .then((response) => {
+                            const { data } = response;
+                            callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    placeGTTOrder(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        axiosInterceptor
+                            .post(`placeGttOrder`, Object.assign(Object.assign({ userId,
+                            jKey, tradingSymbol: params.tradingSymbol, exchange: params.exchange, validity: params.validity, value: params.value }, (params.remarks && { remarks: params.remarks })), { OrderParams: params.OrderParams }))
+                            .then((response) => {
+                            const { data } = response;
+                            callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    modifyGTTOrder(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        axiosInterceptor
+                            .post(`modifyGttOrder`, Object.assign(Object.assign({ userId,
+                            jKey, GTTid: params.GTTid, tradingSymbol: params.tradingSymbol, exchange: params.exchange, validity: params.validity }, (params.remarks && { remarks: params.remarks })), { OrderParams: params.OrderParams }))
+                            .then((response) => {
+                            const { data } = response;
+                            callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    getGTTOrders(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        axiosInterceptor
+                            .post(`GttOrderBook`, {
+                            userId,
+                            jKey,
+                        })
+                            .then((response) => {
+                            const { data } = response;
+                            callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    cancelGTTOrder(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        axiosInterceptor
+                            .post(`cancelGttOrder`, {
+                            userId,
+                            jKey,
+                            GTTid: params.GTTid,
+                        })
+                            .then((response) => {
+                            const { data } = response;
+                            callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    /**
+     * Places a basket order with multiple legs on the Firstock trading platform.
+     *
+     * @param {Object} params - Required parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {BasketOrderLeg[]} params.legs - Array of order legs.
+     * @param {string} params.legs[].exchange - Exchange (e.g., "NFO", "NSE").
+     * @param {string} params.legs[].retention - Order validity ("DAY", "IOC").
+     * @param {string} params.legs[].product - Product type ("C", "I", "M").
+     * @param {string} params.legs[].priceType - Order type ("MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.legs[].tradingSymbol - Instrument symbol.
+     * @param {string} params.legs[].transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.legs[].price - Order price.
+     * @param {string} params.legs[].triggerPrice - Trigger price.
+     * @param {string} params.legs[].quantity - Quantity of shares or lots.
+     * @param {string} params.legs[].remarks - Optional remark.
+     * @param {string} [params.legs[].mkt_protection] - Optional market protection flag.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data.
+     */
+    basketOrder(params, callBack) {
+        const currentUserId = params.userId;
+        (0, commonFunction_1.readData)((err, data) => {
+            if (err) {
+                callBack((0, commonFunction_1.errorMessageMapping)({
+                    message: err instanceof Error ? err.message : err,
+                }), null);
+            }
+            else if (data) {
+                const userId = currentUserId;
+                (0, commonFunction_1.checkifUserLoggedIn)({ userId, jsonData: data }, (err, jKey) => {
+                    if (err) {
+                        callBack(err, null);
+                    }
+                    else if (jKey) {
+                        axiosInterceptor
+                            .post(`basketOrder`, {
+                            userId,
+                            jKey,
+                            legs: params.legs,
+                        }, {
+                            headers: {
+                                Authorization: `Bearer ${jKey}`,
+                            },
+                        })
+                            .then((response) => {
+                            const { data } = response;
+                            callBack(null, data);
+                        })
+                            .catch((error) => {
+                            callBack((0, commonFunction_1.handleError)(error), null);
+                        });
+                    }
+                    else {
+                        callBack("No jKey found", null);
+                    }
+                });
+            }
+            else {
+                callBack("No config data found", null);
+            }
+        });
+    }
+    /**
+     * Retrieves the combined holdings for the authenticated user across exchanges/segments.
+     *
+     * This method reads the stored session token (jKey) for the given userId from the local
+     * config file, then sends a request to Firstock's combinedHoldings endpoint.
+     *
+     * @param {Object} params - Request parameters.
+     * @param {string} params.userId - Firstock user ID (e.g., AB1234).
+     *
+     * @param {function} callBack - Callback with `(error, result)`:
+     * - `error`: Error object if the request fails or the user is not logged in.
+     * - `result`: Parsed response containing combined holdings data if successful.
+     */
+    combinedHoldings({ userId }, callBack) {
+        (0, commonFunction_1.readData)((err, jsonData) => {
+            if (err) {
+                callBack(err instanceof Error ? err : new Error(err), null);
+                return;
+            }
+            if (!jsonData || !jsonData[userId]) {
+                callBack(new Error("User not logged in"), null);
+                return;
+            }
+            const jKey = jsonData[userId].jKey;
+            axiosInterceptor
+                .post(`combinedHoldings`, {
+                userId,
+                jKey,
+            })
+                .then((response) => {
+                callBack(null, response.data);
+            })
+                .catch((error) => {
+                callBack((0, commonFunction_1.handleError)(error), null);
+            });
         });
     }
 }

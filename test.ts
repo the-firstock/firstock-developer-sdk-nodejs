@@ -32,7 +32,92 @@ firstock.login(
   }
 );
 
-// // Order and report start
+firstock.placeOcoOrder(
+  {
+    userId: userDetails.userId,
+    exchange: "NSE",
+    tradingSymbol: "VIKASECO-EQ",
+    validity: "GTT",
+    OrderParamsLeg1: {
+      transactionType: "S",
+      priceType: "LMT",
+      product: "C",
+      triggerPrice: "0.95",
+      quantity: "1",
+      price: "0.94",
+    },
+    OrderParamsLeg2: {
+      transactionType: "S",
+      priceType: "LMT",
+      product: "C",
+      triggerPrice: "1.18",
+      quantity: "1",
+      targetPrice: "1.20",
+    },
+  },
+  (err: Error | string | null, result: any) => {
+    console.log("Error: ", err);
+    console.log("placeOcoOrder Result: ", result);
+  }
+);
+
+firstock.modifyOcoOrder(
+  {
+    userId: userDetails.userId,
+    OCOid: "",
+    exchange: "NSE",
+    tradingSymbol: "VIKASECO-EQ",
+    OrderParamsLeg1: {
+      transactionType: "S",
+      priceType: "LMT",
+      product: "C",
+      triggerPrice: "0.93",
+      quantity: "1",
+      price: "0.92",
+    },
+    OrderParamsLeg2: {
+      transactionType: "S",
+      priceType: "LMT",
+      product: "C",
+      triggerPrice: "1.15",
+      quantity: "1",
+      targetPrice: "1.16",
+    },
+  },
+  (err: Error | string | null, result: any) => {
+    console.log("Error: ", err);
+    console.log("modifyOcoOrder Result: ", result);
+  },
+);
+
+
+firstock.cancelOcoOrder(
+  {
+    userId: userDetails.userId,
+    OCOid: ""
+  },
+  (err: Error | string | null, result: any) => {
+    console.log("Error: ", err);
+    console.log("cancelOcoOrder Result: ", result);
+  },
+);
+
+// // Login and user Details start
+// firstock.login(
+//   {
+//     userId: userDetails.userId,
+//     password: userDetails.password,
+//     TOTP: userDetails.TOTP,
+//     vendorCode: userDetails.vendorCode,
+//     apiKey: userDetails.apiKey,
+//   },
+//   (err: Error | null, result: any) => {
+//     console.log("Error: ", err);
+//     console.log("Result: ", result);
+//   }
+// );
+
+// Order and report start
 // firstock.placeOrder(
 //   {
 //     userId: userDetails.userId,
@@ -77,7 +162,7 @@ firstock.login(
 //       console.log("Error, ", err);
 //       console.log("modifyOrder Result: ", result);
 //       if (!err) {
-//         singleOrderHistory(orderNumber);
+//         modifyOrder(orderNumber);
 //       }
 //     }
 //   );
@@ -188,7 +273,7 @@ firstock.login(
 
 // Holdings
 // firstock.holdings(
-//   { userId: userDetails.userId},//, product: "C" 
+//   { userId: userDetails.userId},//, product: "C"
 //   (err: Error | string | null, result: any) => {
 //     console.log("holdings Error, ", err);
 //     console.log("holdings Result: ", result);
@@ -332,7 +417,6 @@ firstock.login(
 //     console.log("optionChain Result: ", result);
 //   }
 // );
-
 
 // firstock.timePriceSeries(
 //   {

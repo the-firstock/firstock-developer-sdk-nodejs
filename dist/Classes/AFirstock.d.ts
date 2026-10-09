@@ -23,6 +23,7 @@ interface PlaceOrderParams {
     retention: string;
     remarks: string;
     triggerPrice: string;
+    mkt_protection?: string | number;
     [key: string]: any;
 }
 interface CancelOrderParams {
@@ -41,6 +42,7 @@ interface ModifyOrderParams {
     priceType: string;
     product: string;
     retention: string;
+    mkt_protection?: string | number;
     [key: string]: any;
 }
 interface BasketItem {
@@ -195,6 +197,121 @@ interface GetHoldingsParams {
     userId: string;
     [key: string]: any;
 }
+interface GetFundamentalsParams {
+    userId: string;
+    exchange: string;
+    tradingSymbol: string;
+    [key: string]: any;
+}
+interface PlaceAMOParams {
+    userId: string;
+    exchange: string;
+    tradingSymbol: string;
+    quantity: string | number;
+    price: string | number;
+    product: string;
+    transactionType: string;
+    priceType: string;
+    retention: string;
+    remarks: string;
+    triggerPrice: string;
+    mkt_protection?: string | number;
+    [key: string]: any;
+}
+interface ModifyAMOParams {
+    userId: string;
+    orderNumber: string;
+    quantity: string | number;
+    price: string | number;
+    priceType: string;
+    product: string;
+    triggerPrice: string;
+    mkt_protection?: string | number;
+    [key: string]: any;
+}
+interface OptionChainGreeksParams {
+    userId: string;
+    exchange: string;
+    symbol: string;
+    expiry: string;
+    count: string;
+    strikePrice: string;
+    [key: string]: any;
+}
+interface PlaceGTTOrderParams {
+    userId: string;
+    tradingSymbol: string;
+    exchange: string;
+    validity: string;
+    value: string;
+    remarks?: string;
+    OrderParams: {
+        exchange: string;
+        tradingSymbol: string;
+        transactionType: string;
+        product: string;
+        priceType: string;
+        price: string;
+        triggerPrice: string;
+        quantity: string;
+        retention?: string;
+        remarks?: string;
+    };
+    [key: string]: any;
+}
+interface ModifyGTTOrderParams {
+    userId: string;
+    GTTid: string;
+    tradingSymbol: string;
+    exchange: string;
+    validity: string;
+    remarks?: string;
+    OrderParams: {
+        exchange: string;
+        tradingSymbol: string;
+        transactionType: string;
+        product: string;
+        priceType: string;
+        price: string;
+        triggerPrice: string;
+        quantity: string;
+        retention?: string;
+        remarks?: string;
+    };
+    [key: string]: any;
+}
+interface GetGTTOrdersParams {
+    userId: string;
+    [key: string]: any;
+}
+interface CancelGTTOrderParams {
+    userId: string;
+    GTTid: string;
+    [key: string]: any;
+}
+interface BasketOrderLeg {
+    exchange: string;
+    retention: string;
+    product: string;
+    priceType: string;
+    tradingSymbol: string;
+    transactionType: string;
+    price: string;
+    triggerPrice: string;
+    quantity: string;
+    remarks: string;
+    mkt_protection?: string;
+    [key: string]: any;
+}
+interface BasketOrderParams {
+    userId: string;
+    legs: BasketOrderLeg[];
+    [key: string]: any;
+}
+interface CombinedHoldingsParams {
+    userId: string;
+    [key: string]: any;
+}
 declare abstract class AFirstock {
     constructor();
     abstract getPosts(): Promise<any>;
@@ -229,5 +346,45 @@ declare abstract class AFirstock {
     abstract getExpiry(params: GetExpiryParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
     abstract brokerageCalculator(params: BrokerageCalculatorParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
     abstract getHoldingsDetails(params: GetHoldingsParams, callBack: (error: Error | null, result: Response | null) => void): void;
+    abstract initializeWebsockets(userId: string, model: any, config?: any): Promise<[any | null, {
+        error: {
+            message: string;
+        };
+    } | null]>;
+    abstract closeWebsocket(ws: any | null): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    abstract subscribe(ws: any | null, tokens: string[]): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    abstract unsubscribe(ws: any | null, tokens: string[]): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    abstract subscribeOptionGreeks(ws: any | null, tokens: string[]): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    abstract unsubscribeOptionGreeks(ws: any | null, tokens: string[]): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    abstract getFundamentals(params: GetFundamentalsParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    abstract placeAMO(params: PlaceAMOParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    abstract modifyAMO(params: ModifyAMOParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    abstract optionChainGreeks(params: OptionChainGreeksParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    abstract placeGTTOrder(params: PlaceGTTOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    abstract modifyGTTOrder(params: ModifyGTTOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    abstract getGTTOrders(params: GetGTTOrdersParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    abstract cancelGTTOrder(params: CancelGTTOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    abstract basketOrder(params: BasketOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    abstract combinedHoldings(params: CombinedHoldingsParams, callBack: (error: Error | null, result: Response | null) => void): void;
 }
 export default AFirstock;

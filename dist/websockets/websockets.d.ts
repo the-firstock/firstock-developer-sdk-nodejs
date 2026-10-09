@@ -1,5 +1,5 @@
 import WebSocket from 'ws';
-import { Config, WebSocketModel } from './websocket_functions';
+import { WebSocketModel } from './websocket_functions';
 export declare class FirstockWebSocket {
     tokens?: string[];
     option_greeks_tokens?: string[];
@@ -18,36 +18,4 @@ export declare class FirstockWebSocket {
         on_reconnect?: (ws: WebSocket) => void;
     });
     toDict(): WebSocketModel;
-}
-export declare class Firstock {
-    static initializeWebsockets(userId: string, model: FirstockWebSocket, config?: Config): Promise<[WebSocket | null, {
-        error: {
-            message: string;
-        };
-    } | null]>;
-    static closeWebsocket(ws: WebSocket | null): Promise<{
-        error: {
-            message: string;
-        };
-    } | null>;
-    static subscribe(ws: WebSocket | null, tokens: string[]): Promise<{
-        error: {
-            message: string;
-        };
-    } | null>;
-    static unsubscribe(ws: WebSocket | null, tokens: string[]): Promise<{
-        error: {
-            message: string;
-        };
-    } | null>;
-    static subscribeOptionGreeks(ws: WebSocket | null, tokens: string[]): Promise<{
-        error: {
-            message: string;
-        };
-    } | null>;
-    static unsubscribeOptionGreeks(ws: WebSocket | null, tokens: string[]): Promise<{
-        error: {
-            message: string;
-        };
-    } | null>;
 }

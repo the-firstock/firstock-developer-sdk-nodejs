@@ -1,4 +1,7 @@
+import WebSocket from "ws";
 import AFirstock from "./AFirstock";
+import { FirstockWebSocket } from "../websockets/websockets";
+import { Config } from "../websockets/websocket_functions";
 interface Response {
     data: {
         [key: string]: any;
@@ -10,6 +13,10 @@ interface LoginParams {
     TOTP: string;
     vendorCode: string;
     apiKey: string;
+    [key: string]: any;
+}
+interface CombinedHoldingsParams {
+    userId: string;
     [key: string]: any;
 }
 interface PlaceOrderParams {
@@ -42,6 +49,39 @@ interface ModifyOrderParams {
     priceType: string;
     product: string;
     retention: string;
+    [key: string]: any;
+}
+interface OrderParamsLeg {
+    transactionType: string;
+    priceType: string;
+    product: string;
+    triggerPrice: string;
+    quantity: string | number;
+    price?: string | number;
+    targetPrice?: string | number;
+    [key: string]: any;
+}
+interface PlaceOcoOrderParams {
+    userId: string;
+    exchange: string;
+    tradingSymbol: string;
+    validity: string;
+    OrderParamsLeg1: OrderParamsLeg;
+    OrderParamsLeg2: OrderParamsLeg;
+    [key: string]: any;
+}
+interface ModifyOcoOrderParams {
+    userId: string;
+    OCOid: string;
+    exchange: string;
+    tradingSymbol: string;
+    OrderParamsLeg1: OrderParamsLeg;
+    OrderParamsLeg2: OrderParamsLeg;
+    [key: string]: any;
+}
+interface CancelOcoOrderParams {
+    userId: string;
+    OCOid: string;
     [key: string]: any;
 }
 interface SingleOrderHistoryParams {
@@ -177,8 +217,117 @@ interface GetExpiryParams {
     tradingSymbol: string;
     [key: string]: any;
 }
+interface GetFundamentalsParams {
+    userId: string;
+    exchange: string;
+    tradingSymbol: string;
+    [key: string]: any;
+}
+interface PlaceAMOParams {
+    userId: string;
+    exchange: string;
+    retention: string;
+    product: string;
+    priceType: string;
+    tradingSymbol: string;
+    transactionType: string;
+    price: string;
+    triggerPrice: string;
+    quantity: string;
+    remarks: string;
+    [key: string]: any;
+}
+interface ModifyAMOParams {
+    userId: string;
+    orderNumber: string;
+    quantity: string;
+    price: string;
+    priceType: string;
+    product: string;
+    triggerPrice: string;
+    [key: string]: any;
+}
+interface OptionChainGreeksParams {
+    userId: string;
+    exchange: string;
+    symbol: string;
+    expiry: string;
+    count: string;
+    strikePrice: string;
+    [key: string]: any;
+}
+interface PlaceGTTOrderParams {
+    userId: string;
+    tradingSymbol: string;
+    exchange: string;
+    validity: string;
+    value: string;
+    remarks?: string;
+    OrderParams: {
+        exchange: string;
+        tradingSymbol: string;
+        transactionType: string;
+        product: string;
+        priceType: string;
+        price: string;
+        triggerPrice: string;
+        quantity: string;
+        retention?: string;
+        remarks?: string;
+    };
+    [key: string]: any;
+}
+interface ModifyGTTOrderParams {
+    userId: string;
+    GTTid: string;
+    tradingSymbol: string;
+    exchange: string;
+    validity: string;
+    remarks?: string;
+    OrderParams: {
+        exchange: string;
+        tradingSymbol: string;
+        transactionType: string;
+        product: string;
+        priceType: string;
+        price: string;
+        triggerPrice: string;
+        quantity: string;
+        retention?: string;
+        remarks?: string;
+    };
+    [key: string]: any;
+}
+interface GetGTTOrdersParams {
+    userId: string;
+    [key: string]: any;
+}
+interface CancelGTTOrderParams {
+    userId: string;
+    GTTid: string;
+    [key: string]: any;
+}
 interface GetHoldingsParams {
     userId: string;
+    [key: string]: any;
+}
+interface BasketOrderLeg {
+    exchange: string;
+    retention: string;
+    product: string;
+    priceType: string;
+    tradingSymbol: string;
+    transactionType: string;
+    price: string;
+    triggerPrice: string;
+    quantity: string;
+    remarks: string;
+    mkt_protection?: string;
+    [key: string]: any;
+}
+interface BasketOrderParams {
+    userId: string;
+    legs: BasketOrderLeg[];
     [key: string]: any;
 }
 export declare class Firstock extends AFirstock {
@@ -342,6 +491,104 @@ export declare class Firstock extends AFirstock {
      * - URL-encode special characters in trading symbols (e.g., use `L%26TFH-EQ` instead of `L&TFH-EQ`).
      */
     placeOrder(params: PlaceOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    /**
+     * Places a new OCO (One-Cancels-the-Other) order on the Firstock trading platform.
+     *
+     * This method sends a POST request to the `/placeOcoOrder` endpoint using the
+     * provided parameters for both order legs.
+     *
+     * @param {Object} params - OCO order parameters.
+     * @param {string} params.userId - Firstock user ID (same as used during login).
+     * @param {string} params.exchange - Exchange to place the order on (e.g., "NSE", "BSE").
+     * @param {string} params.tradingSymbol - Instrument symbol (e.g., "VIKASECO-EQ").
+     * @param {string} params.validity - Order validity type (e.g., "GTT").
+     *
+     * @param {Object} params.OrderParamsLeg1 - Parameters for the first OCO order leg.
+     * @param {string} params.OrderParamsLeg1.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.OrderParamsLeg1.priceType - Order type (e.g., "MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.OrderParamsLeg1.product - Product type (e.g., "C", "I", "M").
+     * @param {string} params.OrderParamsLeg1.triggerPrice - Trigger price for the first order leg.
+     * @param {string} params.OrderParamsLeg1.quantity - Quantity of shares or lots to trade.
+     * @param {string} params.OrderParamsLeg1.price - Order price for the first order leg.
+     *
+     * @param {Object} params.OrderParamsLeg2 - Parameters for the second OCO order leg.
+     * @param {string} params.OrderParamsLeg2.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.OrderParamsLeg2.priceType - Order type (e.g., "MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.OrderParamsLeg2.product - Product type (e.g., "C", "I", "M").
+     * @param {string} params.OrderParamsLeg2.triggerPrice - Trigger price for the second order leg.
+     * @param {string} params.OrderParamsLeg2.quantity - Quantity of shares or lots to trade.
+     * @param {string} params.OrderParamsLeg2.targetPrice - Target price for the second order leg.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {OrderResponse|null} callBack.result - Response data containing the order details.
+     *
+     * Notes:
+     * - Requires a valid session token (jKey), obtained during login.
+     * - The two order legs are submitted as part of a single OCO order request.
+     * - On success, the response contains order details as defined by the API.
+     * - Handles errors such as missing fields, invalid order parameters, or expired sessions.
+     */
+    placeOcoOrder(params: PlaceOcoOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    /**
+     * Modifies an existing OCO (One-Cancels-the-Other) order on the Firstock trading platform.
+     *
+     * This method sends a POST request to the `/modifyOcoOrder` endpoint using the
+     * provided OCO ID and parameters for both order legs.
+     *
+     * @param {Object} params - OCO order modification parameters.
+     * @param {string} params.userId - Firstock user ID (same as used during login).
+     * @param {string} params.OCOid - Existing OCO order ID to modify.
+     * @param {string} params.exchange - Exchange (e.g., "NSE", "BSE").
+     * @param {string} params.tradingSymbol - Instrument symbol (e.g., "VIKASECO-EQ").
+     *
+     * @param {Object} params.OrderParamsLeg1 - Parameters for the first OCO order leg.
+     * @param {string} params.OrderParamsLeg1.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.OrderParamsLeg1.priceType - Order type (e.g., "MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.OrderParamsLeg1.product - Product type (e.g., "C", "I", "M").
+     * @param {string} params.OrderParamsLeg1.triggerPrice - Trigger price for the first leg.
+     * @param {string} params.OrderParamsLeg1.quantity - Quantity of shares or lots to trade.
+     * @param {string} params.OrderParamsLeg1.price - Order price for the first leg.
+     *
+     * @param {Object} params.OrderParamsLeg2 - Parameters for the second OCO order leg.
+     * @param {string} params.OrderParamsLeg2.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.OrderParamsLeg2.priceType - Order type (e.g., "MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.OrderParamsLeg2.product - Product type (e.g., "C", "I", "M").
+     * @param {string} params.OrderParamsLeg2.triggerPrice - Trigger price for the second leg.
+     * @param {string} params.OrderParamsLeg2.quantity - Quantity of shares or lots to trade.
+     * @param {string} params.OrderParamsLeg2.targetPrice - Target price for the second leg.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing the order details.
+     *
+     * Notes:
+     * - Requires a valid session token (jKey), obtained during login.
+     * - OCOid identifies the existing OCO order to modify.
+     * - Both order legs are submitted in a single modification request.
+     * - Handles errors such as invalid order parameters or expired sessions.
+     */
+    modifyOcoOrder(params: ModifyOcoOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    /**
+     * Modifies an existing OCO (One-Cancels-the-Other) order on the Firstock trading platform.
+     *
+     * This method sends a POST request to the `/cancelOcoOrder` endpoint using the
+     * provided OCO ID and parameters for both order legs.
+     *
+     * @param {Object} params - OCO order modification parameters.
+     * @param {string} params.userId - Firstock user ID (same as used during login).
+     * @param {string} params.OCOid - Existing OCO order ID to cancel.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing the order details.
+     *
+     * Notes:
+     * - Requires a valid session token (jKey), obtained during login.
+     * - OCOid identifies the existing OCO order to cancel.
+     * - Handles errors such as invalid order parameters or expired sessions.
+     */
+    cancelOcoOrder(params: CancelOcoOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
     /**
      * Fetches the margin requirements for a prospective order on the Firstock trading platform.
      *
@@ -932,5 +1179,205 @@ export declare class Firstock extends AFirstock {
      * - `result`: Parsed response containing holdings information if successful.
      */
     getHoldingsDetails({ userId }: GetHoldingsParams, callBack: (error: Error | null, result: Response | null) => void): void;
+    /**
+     * Initializes a WebSocket connection to Firstock for real-time market data streaming.
+     *
+     * @param {string} userId - The user ID for authentication.
+     * @param {FirstockWebSocket} model - WebSocket model containing tokens and subscriptions.
+     * @param {Config} [config] - Optional configuration for WebSocket connection.
+     * @returns {Promise<[WebSocket | null, { error: { message: string } } | null]>}
+     *          A promise that resolves to a tuple containing the WebSocket instance (or null on error)
+     *          and an error object (or null on success).
+     */
+    initializeWebsockets(userId: string, model: FirstockWebSocket, config?: Config): Promise<[WebSocket | null, {
+        error: {
+            message: string;
+        };
+    } | null]>;
+    /**
+     * Closes an active WebSocket connection.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance to close.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object if closure fails, or null on success.
+     */
+    closeWebsocket(ws: WebSocket | null): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    /**
+     * Subscribes to market data for specified tokens.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance.
+     * @param {string[]} tokens - Array of token strings to subscribe to.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object on failure, or null on success.
+     */
+    subscribe(ws: WebSocket | null, tokens: string[]): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    /**
+     * Unsubscribes from market data for specified tokens.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance.
+     * @param {string[]} tokens - Array of token strings to unsubscribe from.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object on failure, or null on success.
+     */
+    unsubscribe(ws: WebSocket | null, tokens: string[]): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    /**
+     * Subscribes to option Greeks data for specified tokens.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance.
+     * @param {string[]} tokens - Array of option token strings to subscribe to.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object on failure, or null on success.
+     */
+    subscribeOptionGreeks(ws: WebSocket | null, tokens: string[]): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    /**
+     * Unsubscribes from option Greeks data for specified tokens.
+     *
+     * @param {WebSocket | null} ws - The WebSocket instance.
+     * @param {string[]} tokens - Array of option token strings to unsubscribe from.
+     * @returns {Promise<{ error: { message: string } } | null>}
+     *          A promise that resolves to an error object on failure, or null on success.
+     */
+    unsubscribeOptionGreeks(ws: WebSocket | null, tokens: string[]): Promise<{
+        error: {
+            message: string;
+        };
+    } | null>;
+    /**
+     * Retrieves fundamental data for a security including company profile, financial ratios, and performance metrics.
+     *
+     * This method fetches comprehensive fundamental analysis data such as market cap, ROE, P/E ratios,
+     * profit growth, debt ratios, and historical EPS/book value data for the specified security.
+     *
+     * @param {Object} params - Fundamental data request parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {string} params.exchange - Exchange code (e.g., "NSE", "BSE").
+     * @param {string} params.tradingSymbol - Trading symbol of the security (e.g., "RELIANCE-EQ").
+     *
+     * @param {function} callBack - Callback with `(error, result)`:
+     * - `error`: Error object if request fails.
+     * - `result`: Object containing fundamental data including:
+     *   - mcap: Market capitalization
+     *   - company_profile: Company details and business description
+     *   - isin_code: ISIN identifier
+     *   - roe: Return on Equity
+     *   - index_mapped: List of indices the stock is part of
+     *   - calculations: Financial metrics including EPS, OPM, P/E, P/B ratios, growth rates, etc.
+     */
+    getFundamentals({ userId, exchange, tradingSymbol, ...otherParams }: GetFundamentalsParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    /**
+     * Places an After Market Order (AMO) on the Firstock trading platform.
+     *
+     * @param {Object} params - Required order parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {string} params.exchange - Exchange (e.g., "NSE", "BSE", "NFO").
+     * @param {string} params.retention - Order validity ("DAY", "IOC").
+     * @param {string} params.product - Product type ("C", "I", "M").
+     * @param {string} params.priceType - Order type ("MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.tradingSymbol - Instrument symbol (e.g., "IDEA-EQ").
+     * @param {string} params.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.price - Order price (0 for market orders).
+     * @param {string} params.triggerPrice - Trigger price for stop-loss orders (0 for others).
+     * @param {string} params.quantity - Quantity of shares or lots.
+     * @param {string} params.remarks - Optional order remark.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing order details.
+     */
+    placeAMO(params: PlaceAMOParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    /**
+     * Modifies an existing After Market Order (AMO) on the Firstock trading platform.
+     *
+     * @param {Object} params - Required order parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {string} params.orderNumber - The order number to modify.
+     * @param {string} params.exchange - Exchange (e.g., "NSE", "BSE", "NFO").
+     * @param {string} params.tradingSymbol - Instrument symbol (e.g., "IDEA-EQ").
+     * @param {string} params.quantity - Updated quantity.
+     * @param {string} params.price - Updated price.
+     * @param {string} params.priceType - Order type ("MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.product - Product type ("C", "I", "M").
+     * @param {string} params.transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.retention - Order validity ("DAY", "IOC").
+     * @param {string} params.triggerPrice - Updated trigger price.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing modified order details.
+     */
+    modifyAMO(params: ModifyAMOParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    /**
+     * Fetches option chain data with Greeks for a given symbol and expiry.
+     *
+     * @param {Object} params - Required parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {string} params.exchange - Exchange (e.g., "NFO").
+     * @param {string} params.symbol - Underlying symbol (e.g., "NIFTY", "BANKNIFTY").
+     * @param {string} params.expiry - Expiry date in format "17MAR26".
+     * @param {string} params.count - Number of strikes above and below ATM (e.g., "10").
+     * @param {string} params.strikePrice - ATM strike price (e.g., "25500").
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data containing option chain with Greeks.
+     */
+    optionChainGreeks(params: OptionChainGreeksParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    placeGTTOrder(params: PlaceGTTOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    modifyGTTOrder(params: ModifyGTTOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    getGTTOrders(params: GetGTTOrdersParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    cancelGTTOrder(params: CancelGTTOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    /**
+     * Places a basket order with multiple legs on the Firstock trading platform.
+     *
+     * @param {Object} params - Required parameters.
+     * @param {string} params.userId - Firstock user ID.
+     * @param {BasketOrderLeg[]} params.legs - Array of order legs.
+     * @param {string} params.legs[].exchange - Exchange (e.g., "NFO", "NSE").
+     * @param {string} params.legs[].retention - Order validity ("DAY", "IOC").
+     * @param {string} params.legs[].product - Product type ("C", "I", "M").
+     * @param {string} params.legs[].priceType - Order type ("MKT", "LMT", "SL-MKT", "SL-LMT").
+     * @param {string} params.legs[].tradingSymbol - Instrument symbol.
+     * @param {string} params.legs[].transactionType - "B" (Buy) or "S" (Sell).
+     * @param {string} params.legs[].price - Order price.
+     * @param {string} params.legs[].triggerPrice - Trigger price.
+     * @param {string} params.legs[].quantity - Quantity of shares or lots.
+     * @param {string} params.legs[].remarks - Optional remark.
+     * @param {string} [params.legs[].mkt_protection] - Optional market protection flag.
+     *
+     * @param {function} callBack - Callback function.
+     * @param {Error|string|null} callBack.error - Error message, if any.
+     * @param {Response|null} callBack.result - Response data.
+     */
+    basketOrder(params: BasketOrderParams, callBack: (error: Error | string | null, result: Response | null) => void): void;
+    /**
+     * Retrieves the combined holdings for the authenticated user across exchanges/segments.
+     *
+     * This method reads the stored session token (jKey) for the given userId from the local
+     * config file, then sends a request to Firstock's combinedHoldings endpoint.
+     *
+     * @param {Object} params - Request parameters.
+     * @param {string} params.userId - Firstock user ID (e.g., AB1234).
+     *
+     * @param {function} callBack - Callback with `(error, result)`:
+     * - `error`: Error object if the request fails or the user is not logged in.
+     * - `result`: Parsed response containing combined holdings data if successful.
+     */
+    combinedHoldings({ userId }: CombinedHoldingsParams, callBack: (error: Error | null, result: Response | null) => void): void;
 }
 export {};

@@ -1,2 +1,5 @@
 node_modules/
 Test/
+config.json
+test.ts
+dist

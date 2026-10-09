@@ -65,7 +65,7 @@ function subscribeFeedData4(data) {
 }
 
 async function main() {
-    const userId = 'NP2997';
+    const userId = 'YOUR_USER_ID'; // Replace with your actual user ID
 
     // Connection reference holder
     const connectionRef = { conn: null };

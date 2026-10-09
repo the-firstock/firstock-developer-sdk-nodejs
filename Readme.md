@@ -84,6 +84,78 @@ firstock.cancelOrder({
   console.log("cancelOrder Result: ", result);
 });
 
+// Place Oco Order
+firstock.placeOcoOrder(
+  {
+    userId: "",
+    exchange: "NSE",
+    tradingSymbol: "VIKASECO-EQ",
+    validity: "GTT",
+    OrderParamsLeg1: {
+      transactionType: "S",
+      priceType: "LMT",
+      product: "C",
+      triggerPrice: "0.95",
+      quantity: "1",
+      price: "0.94",
+    },
+    OrderParamsLeg2: {
+      transactionType: "S",
+      priceType: "LMT",
+      product: "C",
+      triggerPrice: "1.18",
+      quantity: "1",
+      targetPrice: "1.20",
+    },
+  },
+  (err: Error | string | null, result: any) => {
+    console.log("placeOcoOrder Error, ", err);
+    console.log("placeOcoOrder Result: ", result);
+  }
+);
+
+// Modify Oco Order
+firstock.modifyOcoOrder(
+  {
+    userId: "",
+    OCOid: "",
+    exchange: "NSE",
+    tradingSymbol: "VIKASECO-EQ",
+    OrderParamsLeg1: {
+      transactionType: "S",
+      priceType: "LMT",
+      product: "C",
+      triggerPrice: "0.93",
+      quantity: "1",
+      price: "0.92",
+    },
+    OrderParamsLeg2: {
+      transactionType: "S",
+      priceType: "LMT",
+      product: "C",
+      triggerPrice: "1.15",
+      quantity: "1",
+      targetPrice: "1.16",
+    },
+  },
+  (err: Error | string | null, result: any) => {
+    console.log("modifyOcoOrder Error, ", err);
+    console.log("modifyOcoOrder Result: ", result);
+  },
+);
+
+// Cancel Oco Order
+firstock.cancelOcoOrder(
+  {
+    userId: "",
+    OCOid: ""
+  },
+  (err: Error | string | null, result: any) => {
+    console.log("cancelOcoOrder Error, ", err);
+    console.log("cancelOcoOrder Result: ", result);
+  },
+);
+
 // Single Order History
 firstock.singleOrderHistory({
   userId: "",
