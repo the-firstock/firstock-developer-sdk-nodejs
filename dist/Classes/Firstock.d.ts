@@ -1,5 +1,6 @@
 import WebSocket from "ws";
 import AFirstock from "./AFirstock";
+import { ReportCallback, ContractNoteDownloadParams, ContractNotesParams, ExternalTradeParams, LedgerParams, ProfitLossParams, ReportDateParams, ReportFinYearParams, ReportPeriodParams, ReportTradeBookParams, TaxProfitLossParams } from "../shared/reportTypes";
 import { FirstockWebSocket } from "../websockets/websockets";
 import { Config } from "../websockets/websocket_functions";
 interface Response {
@@ -1379,5 +1380,102 @@ export declare class Firstock extends AFirstock {
      * - `result`: Parsed response containing combined holdings data if successful.
      */
     combinedHoldings({ userId }: CombinedHoldingsParams, callBack: (error: Error | null, result: Response | null) => void): void;
+    private postReport;
+    /**
+     * Trade summary for the financial year as of a date: total, pie chart parts and fields.
+     *
+     * POST /reports/accountSummary
+     */
+    accountSummary(params: ReportDateParams, callBack: ReportCallback): void;
+    /**
+     * Financial summary on a date as a list of named values, such as the ledger balance.
+     *
+     * POST /reports/finSummary
+     */
+    financialSummary(params: ReportDateParams, callBack: ReportCallback): void;
+    /**
+     * Ledger entries between two dates, with debit, credit and running balance.
+     * segment is case sensitive: "ALL" (default), "CM" or "FO".
+     *
+     * POST /reports/ledger
+     */
+    ledger(params: LedgerParams, callBack: ReportCallback): void;
+    /**
+     * Executed trades between two dates. For the order trade book, use tradeBook().
+     * segment is case sensitive: "All" (default), "CM" or "FO".
+     *
+     * POST /reports/tradeBook
+     */
+    reportTradeBook(params: ReportTradeBookParams, callBack: ReportCallback): void;
+    /**
+     * Holdings as of a date, split by demat, T1 and beneficiary quantity.
+     *
+     * POST /reports/holdingStatement
+     */
+    holdingStatement(params: ReportDateParams, callBack: ReportCallback): void;
+    /**
+     * Open derivative (FO) positions as of a date.
+     *
+     * POST /reports/positionStatement
+     */
+    positionStatement(params: ReportDateParams, callBack: ReportCallback): void;
+    /**
+     * Profit and loss statement between two dates.
+     * segment defaults to "CM" and type to "absolute".
+     *
+     * POST /reports/profitLoss
+     */
+    profitLoss(params: ProfitLossParams, callBack: ReportCallback): void;
+    /**
+     * Matched trades with intraday, short term and long term profit for tax filing.
+     * segment defaults to "CM".
+     *
+     * POST /reports/taxProfitLoss
+     */
+    taxProfitLoss(params: TaxProfitLossParams, callBack: ReportCallback): void;
+    /**
+     * Balances, receipts, payments, charges and trades for one financial year.
+     *
+     * POST /reports/globalReport
+     */
+    globalReport(params: ReportFinYearParams, callBack: ReportCallback): void;
+    /**
+     * Dividends for the holdings in a financial year.
+     *
+     * POST /reports/dividends
+     */
+    dividends(params: ReportFinYearParams, callBack: ReportCallback): void;
+    /**
+     * Contract notes between two dates, one page at a time (up to 100 per page).
+     *
+     * POST /reports/contractNotes
+     */
+    contractNotes(params: ContractNotesParams, callBack: ReportCallback): void;
+    /**
+     * Download link for a contract note. Pass a documentName from contractNotes().
+     *
+     * POST /reports/contractNotes/download
+     */
+    contractNoteDownload(params: ContractNoteDownloadParams, callBack: ReportCallback): void;
+    /**
+     * Trades added from outside Firstock.
+     *
+     * POST /reports/externalLedger
+     */
+    externalLedger(params: ReportPeriodParams, callBack: ReportCallback): void;
+    /**
+     * Adds one external trade. Sending the same request twice may record it twice.
+     * On CHANGE_NOT_CONFIRMED, check externalLedger() before trying again.
+     *
+     * POST /reports/externalLedger/add
+     */
+    addExternalTrade(params: ExternalTradeParams, callBack: ReportCallback): void;
+    /**
+     * Deletes one external trade. Send the same values that were used to add it.
+     * On CHANGE_NOT_CONFIRMED, check externalLedger() before trying again.
+     *
+     * POST /reports/externalLedger/delete
+     */
+    deleteExternalTrade(params: ExternalTradeParams, callBack: ReportCallback): void;
 }
 export {};
