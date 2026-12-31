@@ -11,6 +11,19 @@ import {
 } from "../shared/commonFunction";
 import * as Commonfunctions from "../shared/commonFunction";
 import { API_LINK } from "../shared/constant";
+import {
+  ReportCallback,
+  ContractNoteDownloadParams,
+  ContractNotesParams,
+  ExternalTradeParams,
+  LedgerParams,
+  ProfitLossParams,
+  ReportDateParams,
+  ReportFinYearParams,
+  ReportPeriodParams,
+  ReportTradeBookParams,
+  TaxProfitLossParams,
+} from "../shared/reportTypes";
 import { FirstockWebSocket } from "../websockets/websockets";
 import {
   getUrlAndHeaderData,
@@ -3535,5 +3548,328 @@ export class Firstock extends AFirstock {
           callBack(handleError(error), null);
         });
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Reports
+  //
+  // Each report allows one request per minute and 8 per day (IST) per user, so
+  // failed requests are not retried. On failure, `error` is the API's response
+  // body: { status, code, name, error: { field, message } }.
+  // ---------------------------------------------------------------------------
+
+  private postReport(
+    path: string,
+    userId: string,
+    body: Record<string, unknown>,
+    callBack: ReportCallback,
+  ): void {
+    readData((err: Error | string | null, data: ConfigData | null) => {
+      if (err) {
+        callBack(
+          errorMessageMapping({
+            message: err instanceof Error ? err.message : err,
+          }),
+          null,
+        );
+      } else if (data) {
+        checkifUserLoggedIn(
+          { userId, jsonData: data },
+          (err: string | null, jKey: string | null) => {
+            if (err) {
+              callBack(err, null);
+            } else if (jKey) {
+              // Fields left undefined are dropped from the JSON body,
+              // so the API applies its own defaults.
+              axiosInterceptor
+                .post(`reports/${path}`, { userId, jKey, ...body })
+                .then(
+                  (response) => callBack(null, response.data),
+                  (error: AxiosError) => callBack(handleError(error), null),
+                );
+            } else {
+              callBack("No jKey found", null);
+            }
+          },
+        );
+      } else {
+        callBack("No config data found", null);
+      }
+    });
+  }
+
+  /**
+   * Trade summary for the financial year as of a date: total, pie chart parts and fields.
+   *
+   * POST /reports/accountSummary
+   */
+  accountSummary(params: ReportDateParams, callBack: ReportCallback): void {
+    this.postReport(
+      "accountSummary",
+      params.userId,
+      {
+        date: params.date,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Financial summary on a date as a list of named values, such as the ledger balance.
+   *
+   * POST /reports/finSummary
+   */
+  financialSummary(params: ReportDateParams, callBack: ReportCallback): void {
+    this.postReport(
+      "finSummary",
+      params.userId,
+      {
+        date: params.date,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Ledger entries between two dates, with debit, credit and running balance.
+   * segment is case sensitive: "ALL" (default), "CM" or "FO".
+   *
+   * POST /reports/ledger
+   */
+  ledger(params: LedgerParams, callBack: ReportCallback): void {
+    this.postReport(
+      "ledger",
+      params.userId,
+      {
+        fromDate: params.fromDate,
+        toDate: params.toDate,
+        dateType: params.dateType,
+        includeMargin: params.includeMargin,
+        segment: params.segment,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Executed trades between two dates. For the order trade book, use tradeBook().
+   * segment is case sensitive: "All" (default), "CM" or "FO".
+   *
+   * POST /reports/tradeBook
+   */
+  reportTradeBook(params: ReportTradeBookParams, callBack: ReportCallback): void {
+    this.postReport(
+      "tradeBook",
+      params.userId,
+      {
+        fromDate: params.fromDate,
+        toDate: params.toDate,
+        segment: params.segment,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Holdings as of a date, split by demat, T1 and beneficiary quantity.
+   *
+   * POST /reports/holdingStatement
+   */
+  holdingStatement(params: ReportDateParams, callBack: ReportCallback): void {
+    this.postReport(
+      "holdingStatement",
+      params.userId,
+      {
+        date: params.date,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Open derivative (FO) positions as of a date.
+   *
+   * POST /reports/positionStatement
+   */
+  positionStatement(params: ReportDateParams, callBack: ReportCallback): void {
+    this.postReport(
+      "positionStatement",
+      params.userId,
+      {
+        date: params.date,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Profit and loss statement between two dates.
+   * segment defaults to "CM" and type to "absolute".
+   *
+   * POST /reports/profitLoss
+   */
+  profitLoss(params: ProfitLossParams, callBack: ReportCallback): void {
+    this.postReport(
+      "profitLoss",
+      params.userId,
+      {
+        fromDate: params.fromDate,
+        toDate: params.toDate,
+        segment: params.segment,
+        type: params.type,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Matched trades with intraday, short term and long term profit for tax filing.
+   * segment defaults to "CM".
+   *
+   * POST /reports/taxProfitLoss
+   */
+  taxProfitLoss(params: TaxProfitLossParams, callBack: ReportCallback): void {
+    this.postReport(
+      "taxProfitLoss",
+      params.userId,
+      {
+        fromDate: params.fromDate,
+        toDate: params.toDate,
+        segment: params.segment,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Balances, receipts, payments, charges and trades for one financial year.
+   *
+   * POST /reports/globalReport
+   */
+  globalReport(params: ReportFinYearParams, callBack: ReportCallback): void {
+    this.postReport(
+      "globalReport",
+      params.userId,
+      {
+        finYearStart: params.finYearStart,
+        finYearEnd: params.finYearEnd,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Dividends for the holdings in a financial year.
+   *
+   * POST /reports/dividends
+   */
+  dividends(params: ReportFinYearParams, callBack: ReportCallback): void {
+    this.postReport(
+      "dividends",
+      params.userId,
+      {
+        finYearStart: params.finYearStart,
+        finYearEnd: params.finYearEnd,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Contract notes between two dates, one page at a time (up to 100 per page).
+   *
+   * POST /reports/contractNotes
+   */
+  contractNotes(params: ContractNotesParams, callBack: ReportCallback): void {
+    this.postReport(
+      "contractNotes",
+      params.userId,
+      {
+        fromDate: params.fromDate,
+        toDate: params.toDate,
+        page: params.page,
+        limit: params.limit,
+        sortBy: params.sortBy,
+        sortOrder: params.sortOrder,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Download link for a contract note. Pass a documentName from contractNotes().
+   *
+   * POST /reports/contractNotes/download
+   */
+  contractNoteDownload(params: ContractNoteDownloadParams, callBack: ReportCallback): void {
+    this.postReport(
+      "contractNotes/download",
+      params.userId,
+      {
+        documentName: params.documentName,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Trades added from outside Firstock.
+   *
+   * POST /reports/externalLedger
+   */
+  externalLedger(params: ReportPeriodParams, callBack: ReportCallback): void {
+    this.postReport(
+      "externalLedger",
+      params.userId,
+      {
+        fromDate: params.fromDate,
+        toDate: params.toDate,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Adds one external trade. Sending the same request twice may record it twice.
+   * On CHANGE_NOT_CONFIRMED, check externalLedger() before trying again.
+   *
+   * POST /reports/externalLedger/add
+   */
+  addExternalTrade(params: ExternalTradeParams, callBack: ReportCallback): void {
+    this.postReport(
+      "externalLedger/add",
+      params.userId,
+      {
+        isin: params.isin,
+        date: params.date,
+        quantity: params.quantity,
+        rate: params.rate,
+        tradeType: params.tradeType,
+        buySell: params.buySell,
+      },
+      callBack,
+    );
+  }
+
+  /**
+   * Deletes one external trade. Send the same values that were used to add it.
+   * On CHANGE_NOT_CONFIRMED, check externalLedger() before trying again.
+   *
+   * POST /reports/externalLedger/delete
+   */
+  deleteExternalTrade(params: ExternalTradeParams, callBack: ReportCallback): void {
+    this.postReport(
+      "externalLedger/delete",
+      params.userId,
+      {
+        isin: params.isin,
+        date: params.date,
+        quantity: params.quantity,
+        rate: params.rate,
+        tradeType: params.tradeType,
+        buySell: params.buySell,
+      },
+      callBack,
+    );
   }
 }

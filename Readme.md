@@ -463,6 +463,151 @@ firstock.cancelGTTOrder({
 
 ```
 
+## Reports
+
+Account statements, profit and loss, tax and ledger reports for the logged-in user. Dates are in `YYYY-MM-DD` format.
+
+Each report allows one request per minute and 8 per day (IST) per user. On failure, `err` holds the API response with `code`, `name` and `error.message`.
+
+```javascript
+// Account Summary
+firstock.accountSummary({
+  userId: "",
+  date: "2026-04-01"
+}, (err, result) => {
+  console.log("accountSummary Error, ", err);
+  console.log("accountSummary Result: ", result);
+});
+
+// Financial Summary
+firstock.financialSummary({
+  userId: "",
+  date: "2026-04-01"
+}, (err, result) => {
+  console.log("financialSummary Error, ", err);
+  console.log("financialSummary Result: ", result);
+});
+
+// Ledger
+firstock.ledger({
+  userId: "",
+  fromDate: "2026-04-01", toDate: "2026-06-30", segment: "ALL"
+}, (err, result) => {
+  console.log("ledger Error, ", err);
+  console.log("ledger Result: ", result);
+});
+
+// Report Trade Book
+firstock.reportTradeBook({
+  userId: "",
+  fromDate: "2026-04-01", toDate: "2026-06-30", segment: "All"
+}, (err, result) => {
+  console.log("reportTradeBook Error, ", err);
+  console.log("reportTradeBook Result: ", result);
+});
+
+// Holding Statement
+firstock.holdingStatement({
+  userId: "",
+  date: "2026-04-01"
+}, (err, result) => {
+  console.log("holdingStatement Error, ", err);
+  console.log("holdingStatement Result: ", result);
+});
+
+// Position Statement
+firstock.positionStatement({
+  userId: "",
+  date: "2026-04-01"
+}, (err, result) => {
+  console.log("positionStatement Error, ", err);
+  console.log("positionStatement Result: ", result);
+});
+
+// Profit Loss
+firstock.profitLoss({
+  userId: "",
+  fromDate: "2026-04-01", toDate: "2026-06-30", segment: "CM", type: "absolute"
+}, (err, result) => {
+  console.log("profitLoss Error, ", err);
+  console.log("profitLoss Result: ", result);
+});
+
+// Tax Profit Loss
+firstock.taxProfitLoss({
+  userId: "",
+  fromDate: "2026-04-01", toDate: "2026-06-30", segment: "CM"
+}, (err, result) => {
+  console.log("taxProfitLoss Error, ", err);
+  console.log("taxProfitLoss Result: ", result);
+});
+
+// Global Report
+firstock.globalReport({
+  userId: "",
+  finYearStart: "2025", finYearEnd: "2026"
+}, (err, result) => {
+  console.log("globalReport Error, ", err);
+  console.log("globalReport Result: ", result);
+});
+
+// Dividends
+firstock.dividends({
+  userId: "",
+  finYearStart: "2025", finYearEnd: "2026"
+}, (err, result) => {
+  console.log("dividends Error, ", err);
+  console.log("dividends Result: ", result);
+});
+
+// Contract Notes
+firstock.contractNotes({
+  userId: "",
+  fromDate: "2026-04-01", toDate: "2026-06-30", page: 1, limit: 20
+}, (err, result) => {
+  console.log("contractNotes Error, ", err);
+  console.log("contractNotes Result: ", result);
+});
+
+// Contract Note Download
+firstock.contractNoteDownload({
+  userId: "",
+  documentName: "AB1234_1_20260401"
+}, (err, result) => {
+  console.log("contractNoteDownload Error, ", err);
+  console.log("contractNoteDownload Result: ", result);
+});
+
+// External Ledger
+firstock.externalLedger({
+  userId: "",
+  fromDate: "2026-04-01", toDate: "2026-06-30"
+}, (err, result) => {
+  console.log("externalLedger Error, ", err);
+  console.log("externalLedger Result: ", result);
+});
+
+// Add External Trade
+firstock.addExternalTrade({
+  userId: "",
+  isin: "INF194K01I60", date: "2026-05-12", quantity: "9",
+  rate: "3355.45", tradeType: "IPO", buySell: "B"
+}, (err, result) => {
+  console.log("addExternalTrade Error, ", err);
+  console.log("addExternalTrade Result: ", result);
+});
+
+// Delete External Trade
+firstock.deleteExternalTrade({
+  userId: "",
+  isin: "INF194K01I60", date: "2026-05-12", quantity: "9",
+  rate: "3355.45", tradeType: "IPO", buySell: "B"
+}, (err, result) => {
+  console.log("deleteExternalTrade Error, ", err);
+  console.log("deleteExternalTrade Result: ", result);
+});
+```
+
 ```javascript
 WebSockets
 

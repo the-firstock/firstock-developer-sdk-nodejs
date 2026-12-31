@@ -1,3 +1,17 @@
+import {
+  ReportCallback,
+  ContractNoteDownloadParams,
+  ContractNotesParams,
+  ExternalTradeParams,
+  LedgerParams,
+  ProfitLossParams,
+  ReportDateParams,
+  ReportFinYearParams,
+  ReportPeriodParams,
+  ReportTradeBookParams,
+  TaxProfitLossParams,
+} from "../shared/reportTypes";
+
 interface Response {
   data: {
     [key: string]: any;
@@ -591,6 +605,83 @@ interface CombinedHoldingsParams {
     params: CombinedHoldingsParams,
     callBack: (error: Error | null, result: Response | null) => void
   ): void;
+
+    // Reports
+
+    abstract accountSummary(
+      params: ReportDateParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract financialSummary(
+      params: ReportDateParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract ledger(
+      params: LedgerParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract reportTradeBook(
+      params: ReportTradeBookParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract holdingStatement(
+      params: ReportDateParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract positionStatement(
+      params: ReportDateParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract profitLoss(
+      params: ProfitLossParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract taxProfitLoss(
+      params: TaxProfitLossParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract globalReport(
+      params: ReportFinYearParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract dividends(
+      params: ReportFinYearParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract contractNotes(
+      params: ContractNotesParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract contractNoteDownload(
+      params: ContractNoteDownloadParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract externalLedger(
+      params: ReportPeriodParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract addExternalTrade(
+      params: ExternalTradeParams,
+      callBack: ReportCallback
+    ): void;
+
+    abstract deleteExternalTrade(
+      params: ExternalTradeParams,
+      callBack: ReportCallback
+    ): void;
 
 }
   
